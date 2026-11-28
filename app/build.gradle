@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseVersion = new Properties()
+rootProject.file('version.properties').withInputStream { releaseVersion.load(it) }
+def revision = providers.environmentVariable('SOURCE_REVISION').orElse('local').get()
+def signingFile = providers.environmentVariable('ANDROID_SIGNING_FILE').orNull
+def signingPassword = providers.environmentVariable('ANDROID_SIGNING_PASSWORD').orNull
+
+android {
+    namespace 'com.topgun1111.chatresume'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.topgun1111.chatresume'
+        minSdk 28
+        targetSdk 35
+        versionCode releaseVersion.code.toInteger()
+        versionName "${releaseVersion.name}+${revision.take(8)}"
+    }
+    signingConfigs {
+        if (signingFile && signingPassword) {
+            production {
+                storeFile file(signingFile)
+                storePassword signingPassword
+                keyAlias 'chat-resume'
+                keyPassword signingPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            resValue 'string', 'app_name', 'Chat Resume Preview'
+        }
+        release {
+            resValue 'string', 'app_name', 'Chat Resume'
+            if (signingFile && signingPassword) signingConfig signingConfigs.production
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'androidx.core:core:1.13.1'
+}
