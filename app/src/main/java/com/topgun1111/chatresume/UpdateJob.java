@@ -9,7 +9,7 @@ import java.util.concurrent.Executors;
 final class UpdateJob {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.concurrent.Executor EXECUTOR = Executors.newSingleThreadExecutor();
-    private static Runnable observer;
+    private static final java.util.Set<Runnable> OBSERVERS = new java.util.LinkedHashSet<>();
     static UpdateClient.Plan plan;
     static String status;
     static File apk;
@@ -17,8 +17,12 @@ final class UpdateJob {
     static boolean patchFailed;
 
     static void observe(Runnable listener) {
-        observer = listener;
-        if (listener != null) listener.run();
+        OBSERVERS.add(listener);
+        listener.run();
+    }
+
+    static void removeObserver(Runnable listener) {
+        OBSERVERS.remove(listener);
     }
 
     static void check(Context context) {
@@ -72,6 +76,6 @@ final class UpdateJob {
     }
 
     private static void notifyChange() {
-        if (observer != null) observer.run();
+        for (Runnable listener : OBSERVERS) listener.run();
     }
 }

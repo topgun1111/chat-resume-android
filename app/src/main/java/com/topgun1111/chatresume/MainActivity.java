@@ -37,6 +37,13 @@ public final class MainActivity extends Activity {
     private static final String RESUME_ACTION = "com.topgun1111.chatresume.RESUME";
     private final List<Chat> chats = new ArrayList<>();
     private SharedPreferences preferences;
+    private final Runnable updateObserver = this::render;
+    private final SharedPreferences.OnSharedPreferenceChangeListener chatObserver = (store, key) -> {
+        if ("chats".equals(key)) {
+            loadChats();
+            render();
+        }
+    };
     private LinearLayout layout;
     private ScrollView scroll;
     private int background, surface, border, ink, muted, accent, primaryText;
@@ -56,6 +63,7 @@ public final class MainActivity extends Activity {
     @Override public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        loadChats();
         acceptShare(intent);
         render();
         resumeFromShortcut(intent);
@@ -63,11 +71,14 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        UpdateJob.observe(this::render);
+        preferences.registerOnSharedPreferenceChangeListener(chatObserver);
+        loadChats();
+        UpdateJob.observe(updateObserver);
     }
 
     @Override protected void onStop() {
-        UpdateJob.observe(null);
+        preferences.unregisterOnSharedPreferenceChangeListener(chatObserver);
+        UpdateJob.removeObserver(updateObserver);
         super.onStop();
     }
 
@@ -109,6 +120,7 @@ public final class MainActivity extends Activity {
     }
 
     private void loadChats() {
+        chats.clear();
         try {
             JSONArray saved = new JSONArray(preferences.getString("chats", "[]"));
             for (int i = 0; i < Math.min(MAX_CHATS, saved.length()); i++) {
